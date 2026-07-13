@@ -15,7 +15,8 @@ The page is gamified. Progress is saved in your browser:
   unlock "Full ensemble".
 - **Playable piano** 🎹 — a visible on-screen piano in the Music section.
   Click the keys, or press the matching letters (A S D F G H J K L ; for white
-  notes, W E T Y U O P for sharps). Keys light up either way.
+  notes, W E T Y U O P for sharps). Keys light up either way, notes **sustain
+  while held**, and holding several at once plays a **chord**.
 - **A secret** — there's a classic cheat code hidden somewhere. 🕹️
 
 ## Structure

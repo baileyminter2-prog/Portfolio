@@ -51,24 +51,67 @@ document.getElementById("year").textContent = new Date().getFullYear();
    =========================================================================== */
 const Sound = (() => {
   let ctx = null;
+  const voices = new Map(); // id -> { osc, gain } for sustained notes
+
+  function ensureCtx() {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }
+
+  // One-shot note with a fixed decay (used by the band cards).
   function playNote(freq, { type = "triangle", duration = 0.9, peak = 0.25 } = {}) {
     try {
-      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-      if (ctx.state === "suspended") ctx.resume();
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
+      const c = ensureCtx();
+      const now = c.currentTime;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
       osc.type = type;
       osc.frequency.setValueAtTime(freq, now);
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.exponentialRampToValueAtTime(peak, now + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-      osc.connect(gain).connect(ctx.destination);
+      osc.connect(gain).connect(c.destination);
       osc.start(now);
       osc.stop(now + duration + 0.05);
     } catch { /* audio unavailable — no-op */ }
   }
-  return { playNote };
+
+  // Sustained note: rings until release(id). Re-pressing a held id is a no-op,
+  // so multiple ids can ring at once (chords).
+  function press(id, freq, { type = "triangle", peak = 0.3, sustain = 0.16 } = {}) {
+    try {
+      if (voices.has(id)) return;
+      const c = ensureCtx();
+      const now = c.currentTime;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(peak, now + 0.012);    // attack
+      gain.gain.exponentialRampToValueAtTime(sustain, now + 0.22);  // decay -> sustain
+      osc.connect(gain).connect(c.destination);
+      osc.start(now);
+      voices.set(id, { osc, gain });
+    } catch { /* no-op */ }
+  }
+
+  function release(id, { releaseTime = 0.3 } = {}) {
+    const v = voices.get(id);
+    if (!v || !ctx) return;
+    voices.delete(id);
+    try {
+      const now = ctx.currentTime;
+      const g = v.gain.gain;
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(Math.max(g.value, 0.0002), now);
+      g.exponentialRampToValueAtTime(0.0001, now + releaseTime); // release tail
+      v.osc.stop(now + releaseTime + 0.05);
+    } catch { /* no-op */ }
+  }
+
+  return { playNote, press, release };
 })();
 
 /* ===========================================================================
@@ -336,9 +379,21 @@ const Game = (() => {
     btn.innerHTML =
       `<span class="piano__note">${label}</span>` +
       `<span class="piano__hint">${keyLabel(k)}</span>`;
-    btn.addEventListener("pointerdown", (e) => { e.preventDefault(); trigger(k); });
+    // Press-and-hold. Pointer capture keeps the release even if the pointer
+    // slides off the key while held.
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      btn.setPointerCapture?.(e.pointerId);
+      pressKey(k);
+    });
+    btn.addEventListener("pointerup", () => releaseKey(k));
+    btn.addEventListener("pointercancel", () => releaseKey(k));
+    // Keyboard activation when the key itself is focused (tab + Enter/Space).
     btn.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); trigger(k); }
+      if ((e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); pressKey(k); }
+    });
+    btn.addEventListener("keyup", (e) => {
+      if (e.key === "Enter" || e.key === " ") releaseKey(k);
     });
     return btn;
   }
@@ -358,24 +413,34 @@ const Game = (() => {
   let flashTimer = 0;
 
   const played = new Set();
+  const activeKeys = new Set();
 
-  function trigger(k) {
+  // Note ON — rings until released. Holding re-fires keydown, so guard on state.
+  function pressKey(k) {
     const entry = KEYS[k];
-    if (!entry) return;
-    Sound.playNote(entry.freq, { type: "triangle", duration: 1.1, peak: 0.28 });
+    if (!entry || activeKeys.has(k)) return;
+    activeKeys.add(k);
+    Sound.press(k, entry.freq);
 
+    if (entry.el) entry.el.classList.add("is-active");
     flash.textContent = `🎹 ${entry.label}`;
     flash.classList.add("is-on");
     clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => flash.classList.remove("is-on"), 450);
-
-    if (entry.el) {
-      entry.el.classList.add("is-active");
-      setTimeout(() => entry.el.classList.remove("is-active"), 180);
-    }
 
     played.add(k);
     if (played.size >= 3) Game.unlock("pianist");
+  }
+
+  // Note OFF — release the tail; hide the flash once nothing is held.
+  function releaseKey(k) {
+    if (!activeKeys.has(k)) return;
+    activeKeys.delete(k);
+    Sound.release(k);
+    const entry = KEYS[k];
+    if (entry && entry.el) entry.el.classList.remove("is-active");
+    if (activeKeys.size === 0) {
+      flashTimer = setTimeout(() => flash.classList.remove("is-on"), 250);
+    }
   }
 
   // --- Physical keyboard ----------------------------------------------------
@@ -383,9 +448,13 @@ const Game = (() => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = (e.target.tagName || "").toLowerCase();
     if (tag === "input" || tag === "textarea") return;
-    // Ignore the on-screen keys' own Enter/Space (handled in makeKey).
-    if (e.target.classList && e.target.classList.contains("piano__key")) return;
     const k = e.key.toLowerCase();
-    if (KEYS[k]) trigger(k);
+    if (KEYS[k]) { e.preventDefault(); pressKey(k); }
   });
+  document.addEventListener("keyup", (e) => {
+    const k = e.key.toLowerCase();
+    if (KEYS[k]) releaseKey(k);
+  });
+  // If focus leaves the page while keys are held, stop every ringing note.
+  window.addEventListener("blur", () => [...activeKeys].forEach(releaseKey));
 })();
