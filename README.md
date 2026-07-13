@@ -1,17 +1,20 @@
 # Bailey's site
 
-A retro-arcade personal website — plain HTML, CSS and JavaScript. No build
-step, no dependencies. Deploys automatically to GitHub Pages.
+A Minecraft-themed personal website — blocky GUI panels, dirt/stone
+background, pixel font. Plain HTML, CSS and JavaScript, no build step, no
+dependencies. Deploys automatically to GitHub Pages.
 
-## Play it 🎮
+## Play it 🟩
 
 The page is gamified. Progress is saved in your browser:
 
-- **Achievements** — explore each section, switch to dark mode, and more.
+- **Advancements** — explore each section, switch to night mode, and more.
   Open the 🏆 badge (bottom-right) to see them all.
-- **XP** — every achievement is worth points; fill the bar to 100%.
+- **XP** — every advancement is worth points; fill the bar to 100%.
 - **Playable bands** — tap a band card to hear its note. Play all five to
   unlock "Full ensemble".
+- **Keyboard piano** 🎹 — press the letter keys (A S D F G H J K L for white
+  notes, W E T Y U O P for sharps) to play piano notes anywhere on the page.
 - **A secret** — there's a classic cheat code hidden somewhere. 🕹️
 
 ## Structure
