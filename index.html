@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bailey — Year 10</title>
+  <meta name="description" content="Bailey's personal site — maths, science, music, travel and 5 bands." />
+
+  <!-- Social preview -->
+  <meta property="og:title" content="Bailey" />
+  <meta property="og:description" content="Year 10 · maths, science & music · 5 bands · speaks German." />
+  <meta property="og:type" content="website" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎸</text></svg>" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <nav class="nav container" aria-label="Primary">
+      <a href="#top" class="nav__brand">B</a>
+      <ul class="nav__links">
+        <li><a href="#about">About</a></li>
+        <li><a href="#music">Music</a></li>
+        <li><a href="#interests">Interests</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+      <button id="theme-toggle" class="theme-toggle" aria-label="Toggle color theme" title="Toggle theme">
+        <span aria-hidden="true" class="theme-toggle__icon">◐</span>
+      </button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section id="top" class="hero container">
+      <p class="hero__eyebrow">Hallo, I'm</p>
+      <h1 class="hero__name">Bailey</h1>
+      <p class="hero__tagline">
+        Year 10 student who loves maths, science and music.
+        <br />I play guitar &amp; piano in 5 bands, love to travel, and speak German.
+      </p>
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="#music">My bands</a>
+        <a class="btn btn--ghost" href="#about">More about me</a>
+      </div>
+      <ul class="hero__socials" aria-label="Quick facts">
+        <li>🎸 Guitar</li>
+        <li>🎹 Piano</li>
+        <li>🎶 5 bands</li>
+        <li>🇩🇪 Deutsch</li>
+      </ul>
+    </section>
+
+    <!-- About -->
+    <section id="about" class="section container">
+      <h2 class="section__title"><span class="section__num">01</span> About me</h2>
+      <div class="about">
+        <div class="about__body">
+          <p>
+            Hey! I'm Bailey, and I'm in Year 10. I spend most of my time on the
+            things I love most: solving maths problems, figuring out how the
+            world works through science, and playing music with my friends.
+          </p>
+          <p>
+            When I'm not at a rehearsal, I'm usually planning my next trip —
+            I love travelling and picking up bits of new places. I also speak
+            German, which makes exploring even more fun.
+          </p>
+        </div>
+        <div class="about__skills">
+          <h3>A few things I'm into</h3>
+          <ul class="tags">
+            <li>Maths</li>
+            <li>Science</li>
+            <li>Guitar</li>
+            <li>Piano</li>
+            <li>Travel</li>
+            <li>German</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Music -->
+    <section id="music" class="section container">
+      <h2 class="section__title"><span class="section__num">02</span> Music</h2>
+      <p class="section__lead">
+        Music is a huge part of my life. I play guitar and piano, and I'm
+        currently in 5 bands — here they are. (Swap in your real band names,
+        the style, and what you play!)
+      </p>
+      <div class="projects-grid">
+        <article class="card">
+          <h3 class="card__title">🎸 Band One</h3>
+          <p class="card__desc">A little about this band — the genre, who's in it, or a favourite song you play together.</p>
+          <ul class="card__tags"><li>Guitar</li><li>Rock</li></ul>
+        </article>
+        <article class="card">
+          <h3 class="card__title">🎹 Band Two</h3>
+          <p class="card__desc">A little about this band — the genre, who's in it, or a favourite song you play together.</p>
+          <ul class="card__tags"><li>Piano</li><li>Jazz</li></ul>
+        </article>
+        <article class="card">
+          <h3 class="card__title">🎶 Band Three</h3>
+          <p class="card__desc">A little about this band — the genre, who's in it, or a favourite song you play together.</p>
+          <ul class="card__tags"><li>Guitar</li></ul>
+        </article>
+        <article class="card">
+          <h3 class="card__title">🥁 Band Four</h3>
+          <p class="card__desc">A little about this band — the genre, who's in it, or a favourite song you play together.</p>
+          <ul class="card__tags"><li>Piano</li></ul>
+        </article>
+        <article class="card">
+          <h3 class="card__title">🎤 Band Five</h3>
+          <p class="card__desc">A little about this band — the genre, who's in it, or a favourite song you play together.</p>
+          <ul class="card__tags"><li>Guitar</li><li>Indie</li></ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- Interests -->
+    <section id="interests" class="section container">
+      <h2 class="section__title"><span class="section__num">03</span> Interests</h2>
+      <div class="feature-grid">
+        <article class="feature">
+          <div class="feature__icon" aria-hidden="true">➗</div>
+          <h3>Maths &amp; Science</h3>
+          <p>I love a good problem — from tricky equations to understanding how and why things work.</p>
+        </article>
+        <article class="feature">
+          <div class="feature__icon" aria-hidden="true">✈️</div>
+          <h3>Travel</h3>
+          <p>Exploring new places, cultures and food. Always up for the next adventure.</p>
+        </article>
+        <article class="feature">
+          <div class="feature__icon" aria-hidden="true">🇩🇪</div>
+          <h3>German</h3>
+          <p>Ich spreche Deutsch! Learning languages opens up so many more places and people.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Contact -->
+    <section id="contact" class="section container section--contact">
+      <h2 class="section__title"><span class="section__num">04</span> Say hi</h2>
+      <p class="section__lead">
+        Thanks for checking out my site! Want to jam, talk maths, or swap
+        travel stories? Drop me a message.
+      </p>
+      <a class="btn btn--primary" href="mailto:YOUR_EMAIL_HERE">Message me</a>
+    </section>
+  </main>
+
+  <footer class="site-footer container">
+    <p>© <span id="year"></span> Bailey. Made with plain HTML, CSS &amp; JS.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
