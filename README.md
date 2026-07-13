@@ -1,7 +1,18 @@
 # Bailey's site
 
-A clean, minimal personal website — plain HTML, CSS and JavaScript. No build
+A retro-arcade personal website — plain HTML, CSS and JavaScript. No build
 step, no dependencies. Deploys automatically to GitHub Pages.
+
+## Play it 🎮
+
+The page is gamified. Progress is saved in your browser:
+
+- **Achievements** — explore each section, switch to dark mode, and more.
+  Open the 🏆 badge (bottom-right) to see them all.
+- **XP** — every achievement is worth points; fill the bar to 100%.
+- **Playable bands** — tap a band card to hear its note. Play all five to
+  unlock "Full ensemble".
+- **A secret** — there's a classic cheat code hidden somewhere. 🕹️
 
 ## Structure
 
