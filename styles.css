@@ -314,6 +314,72 @@ h1, h2, h3 {
 .game-toast strong { font-family: var(--font-pixel); font-size: 0.52rem; color: var(--gold); text-shadow: 1px 1px 0 rgba(0,0,0,0.4); }
 .game-toast__icon { font-size: 1.6rem; }
 
+/* On-screen piano */
+.piano-wrap { overflow-x: auto; padding-bottom: 0.5rem; margin-bottom: 2rem; }
+.piano {
+  position: relative;
+  min-width: 420px;
+  padding: 0.6rem 0.6rem 0.5rem;
+  background: var(--panel);
+  border: 3px solid;
+  border-color: var(--bevel-light) var(--bevel-dark) var(--bevel-dark) var(--bevel-light);
+  box-shadow: inset 3px 3px 0 var(--inner-light), inset -3px -3px 0 var(--inner-dark);
+  user-select: none;
+}
+.piano__whites { display: flex; gap: 3px; }
+.piano__key {
+  font-family: var(--font-pixel);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  padding-bottom: 0.5rem;
+  border: 3px solid;
+}
+/* White keys — quartz blocks */
+.piano__key--white {
+  flex: 1 1 0;
+  height: 150px;
+  background: #e9e7dc;
+  color: #3a352c;
+  border-color: #ffffff #9a968a #7d7a6f #ffffff;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.7), inset -2px -3px 0 rgba(0, 0, 0, 0.2);
+}
+.piano__key--white:hover { background: #f3f1e8; }
+.piano__key--white.is-active { background: var(--grass); color: #10240a; transform: translateY(2px); }
+/* Black keys — obsidian blocks, overlaid between whites */
+.piano__blacks {
+  position: absolute;
+  top: 0.6rem; left: 0.6rem; right: 0.6rem;
+  height: 62%;
+  pointer-events: none;
+}
+.piano__key--black {
+  position: absolute;
+  top: 0;
+  width: calc(100% / 10 * 0.62);
+  height: 100%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  background: #2b2733;
+  color: #e9e7dc;
+  border-color: #4a4550 #14111a #14111a #4a4550;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.15), inset -2px -3px 0 rgba(0, 0, 0, 0.5);
+}
+.piano__key--black:hover { background: #3a3547; }
+.piano__key--black.is-active { background: var(--grass-dark); color: #fff; transform: translateX(-50%) translateY(2px); }
+.piano__note { font-size: 0.5rem; opacity: 0.65; }
+.piano__hint {
+  font-size: 0.62rem;
+  padding: 0.15rem 0.3rem;
+  border: 2px solid currentColor;
+  line-height: 1;
+}
+.piano__key--white .piano__hint { color: var(--grass-dark); }
+.piano__key--black .piano__hint { color: var(--gold); }
+
 /* Confetti + piano flash */
 .game-confetti { position: fixed; inset: 0; z-index: 400; pointer-events: none; }
 .piano-flash {

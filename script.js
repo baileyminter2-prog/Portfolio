@@ -287,20 +287,70 @@ const Game = (() => {
 })();
 
 /* ===========================================================================
-   KEYBOARD PIANO  —  type on the letter row to play notes
-   Layout mirrors a real keyboard: white keys on A S D F G H J K L,
-   black keys (sharps) on W E   T Y U   O P.
+   PIANO  —  visible clickable keys + physical-keyboard control.
+   Layout mirrors a real keyboard: white keys on A S D F G H J K L ;,
+   black keys (sharps) on W E · T Y U · O P.
    =========================================================================== */
 (function initPiano() {
-  // key -> [frequency, note label]
-  const KEYS = {
-    a: [261.63, "C"], w: [277.18, "C♯"], s: [293.66, "D"], e: [311.13, "D♯"],
-    d: [329.63, "E"], f: [349.23, "F"], t: [369.99, "F♯"], g: [392.0, "G"],
-    y: [415.3, "G♯"], h: [440.0, "A"], u: [466.16, "A♯"], j: [493.88, "B"],
-    k: [523.25, "C"], o: [554.37, "C♯"], l: [587.33, "D"], p: [622.25, "D♯"],
-    ";": [659.25, "E"],
-  };
+  // Ordered white keys: [keyboard letter, note label, frequency]
+  const WHITE = [
+    ["a", "C", 261.63], ["s", "D", 293.66], ["d", "E", 329.63],
+    ["f", "F", 349.23], ["g", "G", 392.0],  ["h", "A", 440.0],
+    ["j", "B", 493.88], ["k", "C", 523.25], ["l", "D", 587.33],
+    [";", "E", 659.25],
+  ];
+  // Black keys: [letter, label, frequency, index of white key it sits after]
+  const BLACK = [
+    ["w", "C♯", 277.18, 0], ["e", "D♯", 311.13, 1], ["t", "F♯", 369.99, 3],
+    ["y", "G♯", 415.3, 4],  ["u", "A♯", 466.16, 5], ["o", "C♯", 554.37, 7],
+    ["p", "D♯", 622.25, 8],
+  ];
 
+  // Lookup: letter -> { freq, label, el }
+  const KEYS = {};
+  const keyLabel = (k) => (k === ";" ? ";" : k.toUpperCase());
+
+  // --- Build the on-screen piano --------------------------------------------
+  const piano = document.getElementById("piano");
+  if (piano) {
+    const whites = document.createElement("div");
+    whites.className = "piano__whites";
+    const blacks = document.createElement("div");
+    blacks.className = "piano__blacks";
+
+    WHITE.forEach(([k, label]) => whites.appendChild(makeKey(k, label, "white")));
+    BLACK.forEach(([k, label, , after]) => {
+      const el = makeKey(k, label, "black");
+      el.style.left = `calc(100% / ${WHITE.length} * ${after + 1})`;
+      blacks.appendChild(el);
+    });
+    piano.append(whites, blacks);
+  }
+
+  function makeKey(k, label, kind) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `piano__key piano__key--${kind}`;
+    btn.dataset.k = k;
+    btn.setAttribute("aria-label", `${label}, key ${keyLabel(k)}`);
+    btn.innerHTML =
+      `<span class="piano__note">${label}</span>` +
+      `<span class="piano__hint">${keyLabel(k)}</span>`;
+    btn.addEventListener("pointerdown", (e) => { e.preventDefault(); trigger(k); });
+    btn.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); trigger(k); }
+    });
+    return btn;
+  }
+
+  // Register every note (with or without an on-screen element).
+  [...WHITE.map((w) => w), ...BLACK.map((b) => [b[0], b[1], b[2]])].forEach(
+    ([k, label, freq]) => {
+      KEYS[k] = { freq, label, el: piano?.querySelector(`.piano__key[data-k="${k}"]`) || null };
+    }
+  );
+
+  // --- Feedback: note flash + key highlight ---------------------------------
   const flash = document.createElement("div");
   flash.className = "piano-flash";
   flash.setAttribute("aria-hidden", "true");
@@ -309,23 +359,33 @@ const Game = (() => {
 
   const played = new Set();
 
-  document.addEventListener("keydown", (e) => {
-    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-    const tag = (e.target.tagName || "").toLowerCase();
-    if (tag === "input" || tag === "textarea") return;
-
-    const entry = KEYS[e.key.toLowerCase()];
+  function trigger(k) {
+    const entry = KEYS[k];
     if (!entry) return;
+    Sound.playNote(entry.freq, { type: "triangle", duration: 1.1, peak: 0.28 });
 
-    const [freq, label] = entry;
-    Sound.playNote(freq, { type: "triangle", duration: 1.1, peak: 0.28 });
-
-    flash.textContent = `🎹 ${label}`;
+    flash.textContent = `🎹 ${entry.label}`;
     flash.classList.add("is-on");
     clearTimeout(flashTimer);
     flashTimer = setTimeout(() => flash.classList.remove("is-on"), 450);
 
-    played.add(e.key.toLowerCase());
+    if (entry.el) {
+      entry.el.classList.add("is-active");
+      setTimeout(() => entry.el.classList.remove("is-active"), 180);
+    }
+
+    played.add(k);
     if (played.size >= 3) Game.unlock("pianist");
+  }
+
+  // --- Physical keyboard ----------------------------------------------------
+  document.addEventListener("keydown", (e) => {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = (e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea") return;
+    // Ignore the on-screen keys' own Enter/Space (handled in makeKey).
+    if (e.target.classList && e.target.classList.contains("piano__key")) return;
+    const k = e.key.toLowerCase();
+    if (KEYS[k]) trigger(k);
   });
 })();
