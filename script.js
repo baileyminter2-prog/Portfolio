@@ -47,6 +47,31 @@ document.getElementById("year").textContent = new Date().getFullYear();
 })();
 
 /* ===========================================================================
+   SHARED AUDIO  —  one Web Audio context for band cards and the piano
+   =========================================================================== */
+const Sound = (() => {
+  let ctx = null;
+  function playNote(freq, { type = "triangle", duration = 0.9, peak = 0.25 } = {}) {
+    try {
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === "suspended") ctx.resume();
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(peak, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.05);
+    } catch { /* audio unavailable — no-op */ }
+  }
+  return { playNote };
+})();
+
+/* ===========================================================================
    GAME LAYER
    =========================================================================== */
 const Game = (() => {
@@ -61,6 +86,7 @@ const Game = (() => {
     { id: "contact",      icon: "📮", xp: 10, title: "Let's talk",       hint: "Find the contact section" },
     { id: "night-owl",    icon: "🌙", xp: 10, title: "Night owl",        hint: "Switch to dark mode" },
     { id: "band-jam",     icon: "🎶", xp: 20, title: "Full ensemble",    hint: "Play a note from all 5 bands" },
+    { id: "pianist",      icon: "🎹", xp: 15, title: "Pianist",          hint: "Play your keyboard like a piano" },
     { id: "konami",       icon: "🕹️", xp: 25, title: "Secret unlocked",  hint: "There's a classic code..." },
     { id: "completionist",icon: "🏆", xp: 50, title: "Completionist",    hint: "Unlock everything else" },
   ];
@@ -80,13 +106,13 @@ const Game = (() => {
   const hud = document.createElement("div");
   hud.className = "game-hud";
   hud.innerHTML = `
-    <button class="game-hud__btn" aria-haspopup="true" aria-expanded="false" title="Achievements">
+    <button class="game-hud__btn" aria-haspopup="true" aria-expanded="false" title="Advancements">
       <span class="game-hud__trophy" aria-hidden="true">🏆</span>
       <span class="game-hud__count"></span>
     </button>
-    <div class="game-panel" role="dialog" aria-label="Achievements" hidden>
+    <div class="game-panel" role="dialog" aria-label="Advancements" hidden>
       <div class="game-panel__head">
-        <strong>Achievements</strong>
+        <strong>Advancements</strong>
         <span class="game-panel__xp"></span>
       </div>
       <div class="game-panel__bar"><span class="game-panel__fill"></span></div>
@@ -158,7 +184,7 @@ const Game = (() => {
     const t = document.createElement("div");
     t.className = "game-toast";
     t.innerHTML = `<span class="game-toast__icon">${a.icon}</span>
-      <span><strong>Achievement unlocked</strong><br>${a.title} · +${a.xp} XP</span>`;
+      <span><strong>Advancement made!</strong><br>${a.title} · +${a.xp} XP</span>`;
     document.body.appendChild(t);
     requestAnimationFrame(() => t.classList.add("is-in"));
     setTimeout(() => {
@@ -176,7 +202,8 @@ const Game = (() => {
     canvas.height = window.innerHeight;
     document.body.appendChild(canvas);
     const ctx = canvas.getContext("2d");
-    const colors = ["#ff2e97", "#00e5ff", "#ffe600", "#39ff14", "#b967ff"];
+    // Minecraft blocks: grass, dirt, diamond, redstone, gold
+    const colors = ["#6cc53a", "#866043", "#33c7d6", "#e0453e", "#fcd34d"];
     const pieces = Array.from({ length: 120 }, (_, i) => ({
       x: canvas.width / 2,
       y: canvas.height / 3,
@@ -226,7 +253,6 @@ const Game = (() => {
 
   // --- Playable band cards (Web Audio) ---------------------------------------
   const playedBands = new Set();
-  let audioCtx = null;
   const NOTES = [261.63, 293.66, 329.63, 392.0, 440.0]; // C D E G A — pentatonic
   const cards = document.querySelectorAll("#music .card");
   cards.forEach((card, i) => {
@@ -234,7 +260,7 @@ const Game = (() => {
     card.setAttribute("role", "button");
     card.setAttribute("tabindex", "0");
     const play = () => {
-      playNote(NOTES[i % NOTES.length]);
+      Sound.playNote(NOTES[i % NOTES.length]);
       card.classList.remove("is-strummed");
       void card.offsetWidth; // restart animation
       card.classList.add("is-strummed");
@@ -247,24 +273,6 @@ const Game = (() => {
     });
   });
 
-  function playNote(freq) {
-    try {
-      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.25, now + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.9); // pluck decay
-      osc.connect(gain).connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 0.95);
-    } catch { /* audio not available — no-op */ }
-  }
-
   // --- Konami code secret ----------------------------------------------------
   const CODE = ["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"];
   let pos = 0;
@@ -276,4 +284,48 @@ const Game = (() => {
 
   render();
   return { unlock };
+})();
+
+/* ===========================================================================
+   KEYBOARD PIANO  —  type on the letter row to play notes
+   Layout mirrors a real keyboard: white keys on A S D F G H J K L,
+   black keys (sharps) on W E   T Y U   O P.
+   =========================================================================== */
+(function initPiano() {
+  // key -> [frequency, note label]
+  const KEYS = {
+    a: [261.63, "C"], w: [277.18, "C♯"], s: [293.66, "D"], e: [311.13, "D♯"],
+    d: [329.63, "E"], f: [349.23, "F"], t: [369.99, "F♯"], g: [392.0, "G"],
+    y: [415.3, "G♯"], h: [440.0, "A"], u: [466.16, "A♯"], j: [493.88, "B"],
+    k: [523.25, "C"], o: [554.37, "C♯"], l: [587.33, "D"], p: [622.25, "D♯"],
+    ";": [659.25, "E"],
+  };
+
+  const flash = document.createElement("div");
+  flash.className = "piano-flash";
+  flash.setAttribute("aria-hidden", "true");
+  document.body.appendChild(flash);
+  let flashTimer = 0;
+
+  const played = new Set();
+
+  document.addEventListener("keydown", (e) => {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = (e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea") return;
+
+    const entry = KEYS[e.key.toLowerCase()];
+    if (!entry) return;
+
+    const [freq, label] = entry;
+    Sound.playNote(freq, { type: "triangle", duration: 1.1, peak: 0.28 });
+
+    flash.textContent = `🎹 ${label}`;
+    flash.classList.add("is-on");
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => flash.classList.remove("is-on"), 450);
+
+    played.add(e.key.toLowerCase());
+    if (played.size >= 3) Game.unlock("pianist");
+  });
 })();
